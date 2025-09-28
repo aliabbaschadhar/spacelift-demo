@@ -1,0 +1,50 @@
+---
+- name: Install and configure nginx
+  hosts: all
+  become: yes
+
+  pre_tasks:
+    - name: Set SSH user for ubuntu system
+      set_fact:
+        ansible_user: ubuntu
+      when: ansible_os_family == "Debian"
+
+    - name: Set SSH user for RedHat systems
+      ansible.builtin.set_fact:
+        ansible_user: ec2_user
+      when: ansible_os_family == "RedHat"
+  
+  tasks:
+    - name: Install nginx on CentOs
+      ansible.builtin.yum_repository:
+        name: nginx
+        state:  present
+      when: ansible_os_family == "RedHat"
+
+    - name: Install nginx on ubuntu
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+      when: ansible_os_family == "Debian"
+    
+    - name: Create index.html
+      ansible.builtin.copy:
+        dest: /usr/share/nginx/html/index.html
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head>
+              <title> Welcome to nginx! </title>
+          </head>
+          <body>
+              <h1> Server Details </h1>
+              <h3> Served from {{ ansible_hostname }} </h3>
+          </body>
+          </html>
+        mode: '0644'
+      
+    - name: Ensure nginx is running and enabled
+      ansible.builtin.service: 
+        name: nginx
+        state: started
+        enabled: yes
